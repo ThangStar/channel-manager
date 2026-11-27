@@ -1,0 +1,11 @@
+'use client'
+import {useRef,useEffect,useState} from 'react'
+export const platforms=['YouTube','TikTok','Facebook']
+export const hues=['#e88759','#57b9aa','#a39feb']
+export function Chart({dates,reports,channels}){
+ const ref=useRef(),[w,width]=useState(520),[hover,focus]=useState(null)
+ useEffect(()=>{const ob=new ResizeObserver(([e])=>width(Math.max(150,e.contentRect.width)));ob.observe(ref.current);return ()=>ob.disconnect()},[])
+ let rows=platforms.map(p=>dates.map(d=>{let rs=reports.filter(r=>r.date===d&&channels.some(c=>c.id===r.id&&c.platform===p));return rs.length?rs.reduce((s,r)=>s+r.views,0):null}))
+ const max=Math.max(3,...rows.flat()),step=10**Math.floor(Math.log10(max/3)),ceiling=Math.ceil(max/(3*step))*3*step,left=44,right=w-18,h=230,x=i=>left+(right-left)*i/(dates.length-1),y=v=>h-32-v/ceiling*(h-54)
+ return <div ref={ref} className="plot">{reports.length?<svg role="img" aria-label="Lượt xem theo ngày và nền tảng" width="100%" height={h} viewBox={'0 0 '+w+' '+h} onPointerLeave={()=>focus(null)} onPointerMove={e=>focus(Math.min(dates.length-1,Math.max(0,Math.round((e.clientX-e.currentTarget.getBoundingClientRect().left-left)/(right-left)*(dates.length-1)))))}>{[0,1,2,3].map(i=><g key={i}><line x1={left} x2={right} y1={y(i*ceiling/3)} y2={y(i*ceiling/3)} stroke="#dce3de" strokeDasharray="3 4"/><text x={left-7} y={y(i*ceiling/3)+4} textAnchor="end">{Intl.NumberFormat('vi',{notation:'compact'}).format(i*ceiling/3)}</text></g>)}{dates.map((d,i)=>(i===0||i===dates.length-1||i%Math.ceil(dates.length/(w<420?3:6))===0&&i<dates.length-2)&&<text key={d} x={x(i)} y={h-6} textAnchor="middle">{d.slice(5).split('-').reverse().join('/')}</text>)}{rows.map((row,j)=><g key={j}><path d={row.map((v,i)=>v===null?'':(i===0||row[i-1]===null?'M':'L')+x(i)+' '+y(v)).join(' ')} stroke={hues[j]} strokeWidth="2.7" fill="none" strokeLinejoin="round"/>{row.map((v,i)=>v!==null&&<circle key={i} cx={x(i)} cy={y(v)} r={hover===i?4:2} fill={hues[j]}/>)}</g>)}</svg>:<p className="empty">Chưa có báo cáo lượt xem trong kỳ.</p>}{hover!=null&&reports.length>0&&<small className="tooltip">{dates[hover]}　{rows.map((r,i)=>r[hover]!=null&&<span key={i}>{platforms[i]} {r[hover].toLocaleString('vi-VN')}　</span>)}</small>}</div>
+}
