@@ -30,3 +30,9 @@ footer{margin:0 0 0 auto;border:0;padding:0;color:#555c50;white-space:nowrap}mai
 .log-type.success{background:#e1efe4;color:#245437}
 .log-type.warning{background:#f8ebc7;color:#674600}
 .log-type.error{background:#f8e0dd;color:#852b24}
+.channel-title{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px}
+.channel-id{display:flex;align-items:end;flex-wrap:wrap;gap:6px 8px;max-width:100%}
+.channel-id label{display:grid;min-width:0;gap:2px;color:#5d7067;font-size:12px}
+.channel-id input{max-width:100%;min-width:0;padding:5px 7px;background:#fffef9;border:1px solid #cbcbbd;border-radius:3px;font:13px monospace;color:#263027}
+.channel-id button{padding:4px 8px;font-size:13px;white-space:nowrap}
+.channel-id small{flex-basis:100%}

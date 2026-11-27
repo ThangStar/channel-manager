@@ -5,7 +5,7 @@ import ChannelLogs from './channel-logs'
 import RecentVideos from './recent-videos'
 import {platformForHost} from '../lib/channel-platform.mjs'
 import {Chart,platforms,hues} from './chart'
-import {Layers,LayoutDashboard,PanelsTopLeft,Braces,Plus,Users,Play,Eye,RefreshCw,Search,ChevronRight} from 'lucide-react'
+import {Layers,LayoutDashboard,PanelsTopLeft,Braces,Plus,Users,Play,Eye,RefreshCw,Search,ChevronRight,Copy} from 'lucide-react'
 const date=i=>new Date(Date.now()-86400000*i).toISOString().slice(0,10)
 const num=n=>n==null?'—':n.toLocaleString('vi-VN')
 const channelUrlExamples={YouTube:'https://www.youtube.com/@tenkenh',TikTok:'https://www.tiktok.com/@tenkenh',Facebook:'https://www.facebook.com/tenkenh'}
@@ -13,6 +13,27 @@ const sample=['Ống Kính Việt','Chuyện Phố','Góc Sáng Tạo'].map((nam
 const example=sample.flatMap((c,j)=>Array.from({length:30},(_,i)=>({id:c.id,date:date(29-i),views:Math.round((9200-j*2700)*(1+.19*Math.sin(i*.9+j)+i/40)),followers:38000-j*9000+i*50,videos:[{title:['Một ngày ở phố cổ','Dạo quanh thành phố','Góc làm việc của mình'][j],views:10460}]})))
 async function api(path='',method='GET',body){const res=await fetch('/api/channels'+path,{method,cache:'no-store',headers:{'Content-Type':'application/json'},body:body&&JSON.stringify(body)});const d=await res.json();if(!res.ok)throw Error(d.error||'Yêu cầu thất bại');return d}
 function Face({c}){const [failed,set]=useState(false);return c.avatar&&!failed?<img className="face" src={c.avatar} onError={()=>set(true)} alt=""/>:<i className={'face tint'+platforms.indexOf(c.platform)}>{c.name.split(' ').slice(0,2).map(x=>x[0]).join('')}</i>}
+function ChannelId({id}){
+ const field=useRef(null)
+ const [status,setStatus]=useState('')
+ async function copy(){
+  try{
+   await navigator.clipboard.writeText(id)
+   setStatus('Đã sao chép ID kênh.')
+  }catch{
+   field.current?.focus()
+   field.current?.select()
+   let copied=false
+   try{copied=document.execCommand('copy')}catch{}
+   setStatus(copied?'Đã sao chép ID kênh.':'Đã chọn ID. Dùng lệnh sao chép của thiết bị.')
+  }
+ }
+ return <div className="channel-id">
+  <label>ID kênh<input ref={field} type="text" readOnly value={id} size={36}/></label>
+  <button type="button" aria-label="Sao chép ID kênh" onClick={copy}><Copy aria-hidden="true"/> Sao chép</button>
+  {status&&<small role="status">{status}</small>}
+ </div>
+}
 export default function Studio(){
  const [data,update]=useState(null),[view,go]=useState('overview'),[id,select]=useState(null),[range,period]=useState(7),[search,find]=useState(''),[filter,platform]=useState(''),[error,fail]=useState(''),[busy,wait]=useState(false),[form,edit]=useState(null),dlg=useRef(null)
  const [detail,setDetail]=useState(null)
@@ -69,7 +90,7 @@ export default function Studio(){
  }
  const labels={overview:'Tổng quan',list:'Danh sách kênh',api:'Tài liệu API',detail:c?.name},metrics=[['Kênh quản lý',scope.length,Layers,'YouTube · TikTok · Facebook'],['Lượt xem',views,Eye,'Theo báo cáo trong kỳ'],...(c?[[c.platform==='YouTube'?'Người đăng ký':'Người theo dõi',followers(c),Users,c.platform]]:[['Người đăng ký',sum(scope.filter(x=>x.platform==='YouTube').map(followers).filter(n=>n!=null)),Users,'YouTube'],['Người theo dõi',sum(scope.filter(x=>x.platform!=='YouTube').map(followers).filter(n=>n!=null)),Users,'Facebook · TikTok']]),['Video',sum(scope.map(vid).filter(n=>n!=null)),Play,'Tổng số đã ghi nhận']]
  function inspect(x){setDetail(null);select(x.id);go('detail')}
- return <><aside><div className="brand"><b className="monogram">K<span>/</span>S</b>Kênh Studio</div><nav>{[[LayoutDashboard,'overview'],[PanelsTopLeft,'list'],[Braces,'api']].map(([Icon,v])=><button className={(view===v||view==='detail'&&v==='list')?'active':''} onClick={()=>go(v)} key={v}><Icon size={18}/>{labels[v]}</button>)}</nav><footer>Không gian cá nhân</footer></aside><main><header>Kênh Studio <ChevronRight size={14}/>{labels[view]}<span>{demo?'Dữ liệu minh họa':data?.storage}</span></header><div className="title"><div><h1>{view==='overview'?'Tổng quan kênh':labels[view]}</h1><p>{c?c.platform:view==='overview'?'Hiệu suất nội dung trên YouTube, TikTok và Facebook.':view==='api'?'Cập nhật báo cáo từ ứng dụng hoặc trợ lý AI.':'Quản lý hồ sơ và dữ liệu của từng kênh.'}</p></div>{!c&&view!=='api'&&<button className="primary" onClick={()=>open()}><Plus/>Thêm kênh</button>}{c&&!demo&&<button disabled={busy||(detailId&&loadingDetails)} onClick={refreshProfile}><RefreshCw/>{busy||(detailId&&loadingDetails)?'Đang lấy…':'Lấy lại số liệu'}</button>}</div>{error&&<p role="alert">{error}</p>}{!data?<p>Đang tải dữ liệu…</p>:view==='api'?<Guide/>:<>
+ return <><aside><div className="brand"><b className="monogram">K<span>/</span>S</b>Kênh Studio</div><nav>{[[LayoutDashboard,'overview'],[PanelsTopLeft,'list'],[Braces,'api']].map(([Icon,v])=><button className={(view===v||view==='detail'&&v==='list')?'active':''} onClick={()=>go(v)} key={v}><Icon size={18}/>{labels[v]}</button>)}</nav><footer>Không gian cá nhân</footer></aside><main><header>Kênh Studio <ChevronRight size={14}/>{labels[view]}<span>{demo?'Dữ liệu minh họa':data?.storage}</span></header><div className="title"><div><div className="channel-title"><h1>{view==='overview'?'Tổng quan kênh':labels[view]}</h1>{detailId&&<ChannelId key={detailId} id={detailId}/>}</div><p>{c?c.platform:view==='overview'?'Hiệu suất nội dung trên YouTube, TikTok và Facebook.':view==='api'?'Cập nhật báo cáo từ ứng dụng hoặc trợ lý AI.':'Quản lý hồ sơ và dữ liệu của từng kênh.'}</p></div>{!c&&view!=='api'&&<button className="primary" onClick={()=>open()}><Plus/>Thêm kênh</button>}{c&&!demo&&<button disabled={busy||(detailId&&loadingDetails)} onClick={refreshProfile}><RefreshCw/>{busy||(detailId&&loadingDetails)?'Đang lấy…':'Lấy lại số liệu'}</button>}</div>{error&&<p role="alert">{error}</p>}{!data?<p>Đang tải dữ liệu…</p>:view==='api'?<Guide/>:<>
  {(view==='overview'||c)&&<div className="metrics">{metrics.map(([label,n,Icon,sub])=><article key={label}><div><Icon size={17}/>{label}</div><strong>{num(n)}</strong><small>{n==null?'Chưa có dữ liệu':sub}</small></article>)}</div>}
  {c&&<ChannelLogs key={c.id} channelId={detailId} request={api}/>}
  {detailId&&<RecentVideos channel={c} loading={loadingDetails||busy} error={currentDetail?.error}/>}
